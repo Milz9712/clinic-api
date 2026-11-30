@@ -144,5 +144,34 @@ def test_bookings_include_treatment_name():
     mine = [x for x in response.json() if x["id"] == booking_id][0]
     assert mine["treatment_name"] == "join test treatment"
 
-    client.delete(f"bookings/{booking_id}")
+    client.delete(f"/bookings/{booking_id}")
     client.delete(f"/treatments/{treatment_id}")
+
+
+def test_bookings_filter_by_day():
+    t = client.post("/treatments", json={"name": "day filter test", "price": 1})
+    treatment_id = t.json()["id"]
+    b = client.post(
+        "/bookings",
+        json={
+            "client_name": "Test",
+            "client_phone": "07000000000",
+            "treatment_id": treatment_id,
+            "starts_at": "2030-03-01T09:00:00Z",
+        },
+    )
+    booking_id = b.json()["id"]
+
+    same_day = client.get("/bookings?day=2030-03-01").json()
+    other_day = client.get("/bookings?day=2030-03-02").json()
+
+    assert len(same_day) == 1
+    assert len(other_day) == 0
+
+    client.delete(f"/bookings/{booking_id}")
+    client.delete(f"/treatments/{treatment_id}")
+
+
+def test_bookings_bad_day():
+    response = client.get("/bookings?day=tomorrow")
+    assert response.status_code == 422

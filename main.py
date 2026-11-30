@@ -1,7 +1,7 @@
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-from datetime import datetime
+from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 import logging
@@ -128,15 +128,21 @@ def add_booking(booking: Booking):
 
 
 @app.get("/bookings")
-def list_bookings():
+def list_bookings(day: date | None = None):
+    sql = (
+        "SELECT bookings.id, bookings.client_name, bookings.client_phone, "
+        "bookings.treatment_id, treatments.name, bookings.starts_at "
+        "FROM bookings "
+        "JOIN treatments ON bookings.treatment_id = treatments.id "
+    )
+    params = ()
+    if day is not None:
+        sql += "WHERE bookings.starts_at::date = %s "
+        params = (day,)
+    sql += "ORDER BY bookings.starts_at"
+
     with psycopg.connect(DATABASE_URL) as conn:
-        rows = conn.execute(
-            "SELECT bookings.id, bookings.client_name, bookings.client_phone, "
-            "bookings.treatment_id, treatments.name, bookings.starts_at "
-            "FROM bookings "
-            "JOIN treatments ON bookings.treatment_id = treatments.id "
-            "ORDER BY bookings.starts_at"
-        ).fetchall()
+        rows = conn.execute(sql, params).fetchall()
     return [
         {
             "id": r[0],
