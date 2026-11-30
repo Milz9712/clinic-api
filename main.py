@@ -131,7 +131,11 @@ def add_booking(booking: Booking):
 def list_bookings():
     with psycopg.connect(DATABASE_URL) as conn:
         rows = conn.execute(
-            "SELECT id, client_name, client_phone, treatment_id, starts_at FROM bookings ORDER BY starts_at"
+            "SELECT bookings.id, bookings.client_name, bookings.client_phone, "
+            "bookings.treatment_id, treatments.name, bookings.starts_at "
+            "FROM bookings "
+            "JOIN treatments ON bookings.treatment_id = treatments.id "
+            "ORDER BY bookings.starts_at"
         ).fetchall()
     return [
         {
@@ -139,7 +143,8 @@ def list_bookings():
             "client_name": r[1],
             "client_phone": r[2],
             "treatment_id": r[3],
-            "starts_at": r[4],
+            "treatment_name": r[4],
+            "starts_at": r[5],
         }
         for r in rows
     ]

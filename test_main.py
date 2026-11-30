@@ -124,3 +124,25 @@ def test_bad_treatment_value():
     response = client.post("/treatments", json={"name": "", "price": -50})
     assert response.status_code == 422
     assert len(response.json()["detail"]) == 2
+
+
+def test_bookings_include_treatment_name():
+    t = client.post("/treatments", json={"name": "join test treatment", "price": 1})
+    treatment_id = t.json()["id"]
+    b = client.post(
+        "/bookings",
+        json={
+            "client_name": "Test",
+            "client_phone": "07000000000",
+            "treatment_id": treatment_id,
+            "starts_at": "2030-02-01T09:00:00Z",
+        },
+    )
+    booking_id = b.json()["id"]
+
+    response = client.get("/bookings")
+    mine = [x for x in response.json() if x["id"] == booking_id][0]
+    assert mine["treatment_name"] == "join test treatment"
+
+    client.delete(f"bookings/{booking_id}")
+    client.delete(f"/treatments/{treatment_id}")
