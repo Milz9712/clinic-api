@@ -175,3 +175,17 @@ def test_bookings_filter_by_day():
 def test_bookings_bad_day():
     response = client.get("/bookings?day=tomorrow")
     assert response.status_code == 422
+
+
+def test_treatment_duration():
+    with_duration = client.post(
+        "/treatments",
+        json={"name": "duration test", "price": 1, "duration_minutes": 45},
+    )
+    without = client.post("/treatments", json={"name": "default test", "price": 1})
+
+    assert with_duration.json()["duration_minutes"] == 45
+    assert without.json()["duration_minutes"] == 60
+
+    client.delete(f"/treatments/{with_duration.json()['id']}")
+    client.delete(f"/treatments/{without.json()['id']}")

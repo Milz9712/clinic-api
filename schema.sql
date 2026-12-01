@@ -1,7 +1,8 @@
 CREATE TABLE IF NOT EXISTS treatments (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
-  price INTEGER NOT NULL 
+  price INTEGER NOT NULL, 
+  duration_minutes INTEGER NOT NULL DEFAULT 60
 );
 
 CREATE TABLE IF NOT EXISTS bookings (

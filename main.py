@@ -29,6 +29,7 @@ app = FastAPI(lifespan=lifespan)
 class Treatment(BaseModel):
     name: str = Field(min_length=1)
     price: int = Field(gt=0)
+    duration_minutes: int = Field(default=60, gt=0)
 
 
 class Booking(BaseModel):
@@ -69,13 +70,14 @@ def add_treatment(treatment: Treatment):
     logger.info("Creating treatment: %s", treatment.name)
     with psycopg.connect(DATABASE_URL) as conn:
         row = conn.execute(
-            "INSERT INTO treatments (name, price) VALUES (%s, %s) RETURNING id, name, price",
-            (treatment.name, treatment.price),
+            "INSERT INTO treatments (name, price, duration_minutes) "
+            "VALUES (%s, %s, %s) RETURNING id, name, price, duration_minutes",
+            (treatment.name, treatment.price, treatment.duration_minutes),
         ).fetchone()
         if row is None:
             logger.error("Treatment insert returned no row")
             raise HTTPException(status_code=500, detail="Failed to create treatment")
-    return {"id": row[0], "name": row[1], "price": row[2]}
+    return {"id": row[0], "name": row[1], "price": row[2], "duration_minutes": row[3]}
 
 
 @app.delete("/treatments/{treatment_id}")
