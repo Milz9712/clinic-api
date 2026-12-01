@@ -30,7 +30,7 @@ The tests use the real database, so `DATABASE_URL` must be set. The create and d
 pytest
 ```
 
-Expected: 16 passed
+Expected: 17 passed
 
 What the tests cover:
 - GET /treatments returns 200 (list works)
@@ -38,7 +38,8 @@ What the tests cover:
 - GET /treatments/abc returns 422 (id isn't a number)
 - POST /treatments with a name and price returns 200, and the response contains the name it sent (cupping)
 - POST /treatments with a name only returns 422, as price is missing. 
-- POST /treatments with an empty name and a negative price returns 422 with two errors, one per field. 
+- POST /treatments with an empty name and a negative price returns 422 with two errors, one per field.
+- POST /treatments with duration_minutes 45 returns 45; without it, the default 60 is used.
 - DELETE on a treatment the test just created returns 200; a second DELETE returns 404. 
 - GET /treatments/99 returns a 404, and the app logs a warning, which the test checks with caplog.
 - GET /bookings returns 200 (booking table works).
@@ -55,7 +56,7 @@ What the tests cover:
 | GET | / | Health check. Returns the clinic name and status |
 | GET | /treatments | Returns all treatments |
 | GET | /treatments/{id} | Returns one treatment by ID. 404 if not found, 422 if the ID isn't a number  |
-| POST | /treatments | Adds a new treatment. Needs name and price, 422 if either is missing, the name is empty or the price isn't above 0. | 
+| POST | /treatments | Adds a new treatment. Needs name and price, 422 if either is missing, the name is empty or the price isn't above 0. Optional duration_minutes (default 60, must be above 0). | 
 | DELETE | /treatments/{id} | Removes a treatment by ID. 404 if not found |
 | GET | /bookings | Lists all bookings with the treatment name, sorted by appointment time. Optional ?day=YYYY-MM-DD returns only that day's bookings; 422 if the day isn't a valid date |
 | POST | /bookings | Creates a new booking. Needs client name, client phone, treatment id and the booking date. 404 is returned if the treatment couldn't be found and 422 if a field is missing or that the date is not valid. 409 if that time slot is already booked. |
