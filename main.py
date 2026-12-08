@@ -50,7 +50,7 @@ def treatments():
         rows = conn.execute(
             "SELECT id, name, price, duration_minutes FROM treatments ORDER BY id"
         ).fetchall()
-    return [{"id": r[0], "name": r[1], "price": r[2], "duration_minutes": r[3}] for r in rows]
+    return [{"id": r[0], "name": r[1], "price": r[2], "duration_minutes": r[3]} for r in rows]
 
 
 @app.get("/treatments/{treatment_id}")
