@@ -30,12 +30,13 @@ The tests use the real database, so `DATABASE_URL` must be set. The create and d
 pytest
 ```
 
-Expected: 17 passed
+Expected: 18 passed
 
 What the tests cover:
 - GET /treatments returns 200 (list works)
 - GET /treatments/99 returns 404 (treatment doesn't exist)
 - GET /treatments/abc returns 422 (id isn't a number)
+- GET /treatments and /treatments/{id} return duration_minutes for a treatment test creates; the cleanup delete is checked too
 - POST /treatments with a name and price returns 200, and the response contains the name it sent (cupping)
 - POST /treatments with a name only returns 422, as price is missing. 
 - POST /treatments with an empty name and a negative price returns 422 with two errors, one per field.
@@ -47,17 +48,17 @@ What the tests cover:
 - GET /bookings?day= returns only the bookings on that day (1 on the test's day, 0 on the next).
 - GET /bookings?day=tomorrow returns 422 (not a valid date)
 - POST /bookings with a name, phone number, treatment, date time returns 200, bookings that doesn't exist returns 404 and a booking with an invalid date returns 422. 409 if that time slot is already booked. 
-- DELETE on a booking that the tests creates returns 200, a second delete returns 404 as not found. 
+- DELETE on a booking that the tests creates returns 200, a second delete returns 404 as not found.
 
 ## Endpoints 
 
 | Method | Path | What it does |
 |--------|------|--------------|
 | GET | / | Health check. Returns the clinic name and status |
-| GET | /treatments | Returns all treatments |
-| GET | /treatments/{id} | Returns one treatment by ID. 404 if not found, 422 if the ID isn't a number  |
+| GET | /treatments | Returns all treatments, including duration_minutes |
+| GET | /treatments/{id} | Returns one treatment by ID, including duration_minutes. 404 if not found, 422 if the ID isn't a number  |
 | POST | /treatments | Adds a new treatment. Needs name and price, 422 if either is missing, the name is empty or the price isn't above 0. Optional duration_minutes (default 60, must be above 0). | 
-| DELETE | /treatments/{id} | Removes a treatment by ID. 404 if not found |
+| DELETE | /treatments/{id} | Removes a treatment by ID. 404 if not found, 409 if it still has bookings |
 | GET | /bookings | Lists all bookings with the treatment name, sorted by appointment time. Optional ?day=YYYY-MM-DD returns only that day's bookings; 422 if the day isn't a valid date |
 | POST | /bookings | Creates a new booking. Needs client name, client phone, treatment id and the booking date. 404 is returned if the treatment couldn't be found and 422 if a field is missing or that the date is not valid. 409 if that time slot is already booked. |
 | DELETE | /bookings/{booking_id} | Removes a booking by ID, returns 404 if booking not found |
