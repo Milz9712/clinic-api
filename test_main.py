@@ -189,3 +189,18 @@ def test_treatment_duration():
 
     client.delete(f"/treatments/{with_duration.json()['id']}")
     client.delete(f"/treatments/{without.json()['id']}")
+
+
+def test_get_treatments_include_duration():
+    created = client.post("/treatments", json={"name": "Duration check", "price": 40, "duration_minutes": 30})
+    treatment_id = created.json()["id"]
+
+    one = client.get(f"/treatments/{treatment_id}")
+    assert one.json()["duration_minutes"] == 30
+
+    all_treatments = client.get("/treatments").json()
+    match = [t for t in all_treatments if t["id"] == treatment_id]
+    assert match[0]["duration_minutes"] == 30
+
+    deleted = client.delete(f"/treatments/{treatment_id}")
+    assert deleted.status_code == 200
