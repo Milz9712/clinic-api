@@ -39,10 +39,10 @@ class Booking(BaseModel):
     starts_at: datetime
 
 
-def opneing_hours(day: date) -> tuple[time, time]:
+def opening_hours(day: date) -> tuple[time, time]:
     if day.weekday() >= 5: # Saturday or Sunday
         return time(10, 30), time(19, 0)
-    return time (17, 30), time (22, 30)
+    return time(17, 30), time (22, 30)
 
 
 @app.get("/")
