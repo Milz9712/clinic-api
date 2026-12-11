@@ -1,7 +1,7 @@
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-from datetime import date, datetime
+from datetime import date, datetime, time 
 from pydantic import BaseModel, Field
 
 import logging
@@ -37,6 +37,12 @@ class Booking(BaseModel):
     client_phone: str = Field(min_length=1)
     treatment_id: int
     starts_at: datetime
+
+
+def opneing_hours(day: date) -> tuple[time, time]:
+    if day.weekday() >= 5: # Saturday or Sunday
+        return time(10, 30), time(19, 0)
+    return time (17, 30) time (22, 30)
 
 
 @app.get("/")
