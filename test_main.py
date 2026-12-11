@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
-from main import app
+from main import app, opening_hours
+from datetime import date, time 
 
 client = TestClient(app)
 
@@ -204,3 +205,8 @@ def test_get_treatments_include_duration():
 
     deleted = client.delete(f"/treatments/{treatment_id}")
     assert deleted.status_code == 200
+
+
+def test_opening_hours():
+    assert opening_hours(date(2026, 12, 12)) == (time(10, 30), time(19, 0)) # Saturday
+    assert opening_hours(date(2026, 12, 14)) == (time(17, 30), time(22, 30)) # Monday
