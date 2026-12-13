@@ -85,7 +85,7 @@ See the results in the **Actions** tab on GitHub: a green tick means both jobs p
 
 ## Deployment (AWS)
 
-clinic-api has been deployed live on AWS and tested over HTTPS. 
+clinic-api was deployed on AWS (ECS Express Mode on Fargate, RDS Postgres, HTTPS via load balancer) and tested end-to-end over HTTPS. It's currently taken down to avoid idle costs, and redeploys from the latest ECR image. 
 
 ### Architecture 
 
