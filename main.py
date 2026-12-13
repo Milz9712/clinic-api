@@ -181,6 +181,29 @@ def list_bookings(day: date | None = None):
     ]
 
 
+@app.get("/availability")
+def availability(day: date, treatment_id: int):
+    with psycopg.connect(DATABASE_URL) as conn:
+        treatment = conn.execute(
+            "SELECT duration_minutes FROM treatments WHERE id = %s",
+            (treatment_id,),
+        ).fetchone()
+        if treatment is None:
+            raise HTTPException(status_code=404, detail="Treatment not found")
+
+        rows = conn.execute(
+            "SELECT bookings.starts_at, treatments.duration_minutes "
+            "FROM bookings "
+            "JOIN treatments ON bookings.treatment_id = treatments.id "
+            "WHERE bookings.starts_at::date = %s",
+            (day,),
+        ).fetchall()
+
+    bookings = [(r[0], r[0] + timedelta(minutes=r[1])) for r in rows]
+    slots = available_slots(day, treatment[0], bookings)
+    return {"day": day, "treatment_id": treatment_id, "slots": slots}
+
+
 @app.delete("/bookings/{booking_id}")
 def delete_booking(booking_id: int):
     with psycopg.connect(DATABASE_URL) as conn:
