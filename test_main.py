@@ -1,9 +1,12 @@
 from fastapi.testclient import TestClient
 
-from main import app, opening_hours
-from datetime import date, time 
+from main import app, available_slots, opening_hours
+from datetime import date, datetime, time 
 
 client = TestClient(app)
+
+MONDAY = date(2026, 12, 14) # weekday: 17:30-22:30
+SATURDAY = date(2026, 12, 19) # weekend: 10:30-19:00
 
 
 def test_list_treatments():
@@ -210,3 +213,34 @@ def test_get_treatments_include_duration():
 def test_opening_hours():
     assert opening_hours(date(2026, 12, 12)) == (time(10, 30), time(19, 0)) # Saturday
     assert opening_hours(date(2026, 12, 14)) == (time(17, 30), time(22, 30)) # Monday
+
+
+def test_empty_weekday_gives_every_slot():
+    slots = available_slots(MONDAY, 60, [])
+    assert slots[0] == datetime(2026, 12, 14, 17, 30)
+    assert slots[-1] == datetime(2026, 12, 14, 21, 30)
+    assert len(slots) == 17
+
+
+def test_weekend_starts_at_weekend_opening():
+    slots = available_slots(SATURDAY, 60, [])
+    assert slots[0] == datetime(2026, 12, 19, 10, 30)
+
+
+def test_booking_blocks_overlapping_starts():
+    booking = (datetime(2026, 12, 14, 18, 30), datetime(2026, 12, 14, 19, 30))
+    slots = available_slots(MONDAY, 60, [booking])
+    assert datetime(2026, 12, 14, 17, 45) not in slots  # would run into the booking
+    assert datetime(2026, 12, 14, 19, 0) not in slots   # starts during the booking
+
+
+def test_back_to_back_slots_are_allowed():
+    booking = (datetime(2026, 12, 14, 18, 30), datetime(2026, 12, 14, 19, 30))
+    slots = available_slots(MONDAY, 60, [booking])
+    assert datetime(2026, 12, 14, 17, 30) in slots  # ends exactly as booking starts
+    assert datetime(2026, 12, 14, 19, 30) in slots  # starts exactly as booking ends
+
+
+def test_no_slot_runs_past_closing():
+    slots = available_slots(MONDAY, 60, [])
+    assert datetime(2026, 12, 14, 21, 45) not in slots  # would end 22:45, after close
