@@ -30,7 +30,7 @@ The tests use the real database, so `DATABASE_URL` must be set. The create and d
 pytest
 ```
 
-Expected: 18 passed
+Expected: 24 passed
 
 What the tests cover:
 - GET /treatments returns 200 (list works)
@@ -49,6 +49,12 @@ What the tests cover:
 - GET /bookings?day=tomorrow returns 422 (not a valid date)
 - POST /bookings with a name, phone number, treatment, date time returns 200, bookings that doesn't exist returns 404 and a booking with an invalid date returns 422. 409 if that time slot is already booked. 
 - DELETE on a booking that the tests creates returns 200, a second delete returns 404 as not found.
+- opening_hours returns 10:30-19:00 on a Saturday and 17:30-22:30 on a Monday.
+- available_slots on an empty weekday returns every 15-minute start from 17:30- 21:30 (17 slots).
+- available_slots on a Saturday starts at the weekend opening time, 10:30. 
+- available_slots blocks any start time that would overlap an existing booking.
+- available_slots allows back-to-back slots: one ending exactly when a booking starts, or starting exactly when it ends. 
+- available_slots never offers a slot that would run past closing time. 
 
 ## Endpoints 
 
@@ -63,12 +69,15 @@ What the tests cover:
 | POST | /bookings | Creates a new booking. Needs client name, client phone, treatment id and the booking date. 404 is returned if the treatment couldn't be found and 422 if a field is missing or that the date is not valid. 409 if that time slot is already booked. |
 | DELETE | /bookings/{booking_id} | Removes a booking by ID, returns 404 if booking not found |
 
+## Availability logic
+`available_slots(day, duration_minutes, bookings)` in main.py returns every free start time for a treatment on a given day. It uses the clinic's opening hours (weekdays 17:30-22:30, weekends 10:30-19:00), offers a start every 15 minutes, skips any time that overlaps an existing booking, and never offers a slot that runs past closing. 
+
 ## Continuous integration (CI)
 
 Every push to GitHub runs two jobs automatically (`.github/workflows/docker.yml`):
 
-- **build** runs only if **test** passes. It logs into AWS with GitHub OIDC (no stored keys), builds the Docker image and pushes it to a private Amazon ECR repository, tagged with the commit ID. 
 - **test** starts a temporary Postgres database, creates the table with `schema.sql`, and runs `pytest`. The database is thrown away afterwards, so no real data is ever touched.
+- **build** runs only if **test** passes. It logs into AWS with GitHub OIDC (no stored keys), builds the Docker image and pushes it to a private Amazon ECR repository, tagged with the commit ID. 
 
 See the results in the **Actions** tab on GitHub: a green tick means both jobs passed. 
 
