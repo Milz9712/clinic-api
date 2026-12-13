@@ -279,3 +279,29 @@ def test_availability_excludes_booked_slot():
 
     client.delete(f"/bookings/{booking['id']}") 
     client.delete(f"/treatments/{treatment['id']}") 
+
+
+def test_availability_post_unknown_treatment():
+    response = client.post("/availability", json={"day": "2027-03-15", "treatment_id": 99})
+    assert response.status_code == 404
+
+
+def test_availability_post_missing_day():
+    response = client.post("/availability", json={"treatment_id": 1})
+    assert response.status_code == 422
+
+
+def test_availability_post_matches_get():
+    treatment = client.post(
+        "/treatments", json={"name": "test cupping", "price": 40, "duration_minutes": 30}
+    ).json()
+    url = f"/availability?day=2027-03-15&treatment_id={treatment['id']}"
+    get_slots = client.get(url).json()["slots"]
+
+    response = client.post(
+        "/availability", json={"day": "2027-03-15", "treatment_id": treatment["id"]}
+    )
+    assert response.status_code == 200
+    assert response.json()["slots"] == get_slots
+
+    client.delete(f"/treatments/{treatment['id']}") 
