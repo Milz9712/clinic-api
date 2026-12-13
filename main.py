@@ -1,7 +1,7 @@
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-from datetime import date, datetime, time 
+from datetime import date, datetime, time, timedelta 
 from pydantic import BaseModel, Field
 
 import logging
@@ -43,6 +43,23 @@ def opening_hours(day: date) -> tuple[time, time]:
     if day.weekday() >= 5: # Saturday or Sunday
         return time(10, 30), time(19, 0)
     return time(17, 30), time (22, 30)
+
+
+def available_slots(day: date, duration_minutes: int, bookings: list[tuple[datetime, datetime]] -> list[datetime]:
+    open_t, close_t = opening_hours(day)
+    start = datetime.combine(day, open_t)
+    close = datetime.combine(day, close_t)
+    lenght = timedelta(minutes=duration_minutes)
+    step = timedelta(minutes=15)
+
+    slots = []
+    while start + length <= close:
+        end = start + length
+        clash = any (start < b_end and end > b_start for b_start, b_end in bookings)
+        if not clash:
+            slots.append(start)
+        start += step
+    return slots
 
 
 @app.get("/")
