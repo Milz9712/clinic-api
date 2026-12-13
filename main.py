@@ -199,7 +199,10 @@ def availability(day: date, treatment_id: int):
             (day,),
         ).fetchall()
 
-    bookings = [(r[0], r[0] + timedelta(minutes=r[1])) for r in rows]
+    bookings = []
+    for r in rows:
+        b_start = r[0].replace(tzinfo=None)
+        bookings.append((b_start, b_start + timedelta(minutes=r[1])))
     slots = available_slots(day, treatment[0], bookings)
     return {"day": day, "treatment_id": treatment_id, "slots": slots}
 
