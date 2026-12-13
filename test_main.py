@@ -244,3 +244,38 @@ def test_back_to_back_slots_are_allowed():
 def test_no_slot_runs_past_closing():
     slots = available_slots(MONDAY, 60, [])
     assert datetime(2026, 12, 14, 21, 45) not in slots  # would end 22:45, after close
+
+
+def test_availability_unknown_treatment(): 
+    response = client.get("/availability?day=2027-03-15&treatment_id=99") 
+    assert response.status_code == 404 
+
+
+def test_availability_missing_day(): 
+    response = client.get("/availability?treatment_id=1") 
+    assert response.status_code == 422 
+    
+
+def test_availability_excludes_booked_slot(): 
+    treatment = client.post( 
+        "/treatments", json={"name": "test massage", "price": 50, "duration_minutes": 60}
+    ).json() 
+    booking = client.post( 
+        "/bookings", 
+        json={ 
+            "client_name": "Test Client", 
+            "client_phone": "07000000000", 
+            "treatment_id": treatment["id"], 
+            "starts_at": "2027-03-15T18:30:00", 
+        }, 
+    ).json() 
+
+    response = client.get(f"/availability?day=2027-03-15&treatment_id={treatment['id']}") 
+    assert response.status_code == 200 
+    slots = response.json()["slots"] 
+    assert "2027-03-15T17:30:00" in slots # ends exactly when booking starts 
+    assert "2027-03-15T18:00:00" not in slots # overlaps the booking 
+    assert "2027-03-15T19:30:00" in slots # starts exactly when booking ends 
+
+    client.delete(f"/bookings/{booking['id']}") 
+    client.delete(f"/treatments/{treatment['id']}") 
