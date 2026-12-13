@@ -49,7 +49,7 @@ def available_slots(day: date, duration_minutes: int, bookings: list[tuple[datet
     open_t, close_t = opening_hours(day)
     start = datetime.combine(day, open_t)
     close = datetime.combine(day, close_t)
-    lenght = timedelta(minutes=duration_minutes)
+    length = timedelta(minutes=duration_minutes)
     step = timedelta(minutes=15)
 
     slots = []
