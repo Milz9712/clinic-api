@@ -30,7 +30,7 @@ The tests use the real database, so `DATABASE_URL` must be set. The create and d
 pytest
 ```
 
-Expected: 24 passed
+Expected: 27 passed
 
 What the tests cover:
 - GET /treatments returns 200 (list works)
@@ -50,6 +50,7 @@ What the tests cover:
 - POST /bookings with a name, phone number, treatment, date time returns 200, bookings that doesn't exist returns 404 and a booking with an invalid date returns 422. 409 if that time slot is already booked. 
 - DELETE on a booking that the tests creates returns 200, a second delete returns 404 as not found.
 - opening_hours returns 10:30-19:00 on a Saturday and 17:30-22:30 on a Monday.
+- GET /availability returns 404 for an unknown treatment, 422 without a day, and excludes slots that overlap a booking while allowing back-to-back ones. 
 - available_slots on an empty weekday returns every 15-minute start from 17:30- 21:30 (17 slots).
 - available_slots on a Saturday starts at the weekend opening time, 10:30. 
 - available_slots blocks any start time that would overlap an existing booking.
@@ -68,6 +69,7 @@ What the tests cover:
 | GET | /bookings | Lists all bookings with the treatment name, sorted by appointment time. Optional ?day=YYYY-MM-DD returns only that day's bookings; 422 if the day isn't a valid date |
 | POST | /bookings | Creates a new booking. Needs client name, client phone, treatment id and the booking date. 404 is returned if the treatment couldn't be found and 422 if a field is missing or that the date is not valid. 409 if that time slot is already booked. |
 | DELETE | /bookings/{booking_id} | Removes a booking by ID, returns 404 if booking not found |
+| GET | /availability | Returns free start times for a treatment on a given day. Needs ?day=YYYY-MM-DD and treatment_id. 404 if the treatment doesn't exist, 422 if either is missing or invalid |
 
 ## Availability logic
 `available_slots(day, duration_minutes, bookings)` in main.py returns every free start time for a treatment on a given day. It uses the clinic's opening hours (weekdays 17:30-22:30, weekends 10:30-19:00), offers a start every 15 minutes, skips any time that overlaps an existing booking, and never offers a slot that runs past closing. 
