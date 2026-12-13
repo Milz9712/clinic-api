@@ -37,7 +37,12 @@ class Booking(BaseModel):
     client_phone: str = Field(min_length=1)
     treatment_id: int
     starts_at: datetime
+    
 
+class AvailabilityRequest(BaseModel):
+    day: date
+    treatment_id: int
+    
 
 def opening_hours(day: date) -> tuple[time, time]:
     if day.weekday() >= 5: # Saturday or Sunday
@@ -181,8 +186,7 @@ def list_bookings(day: date | None = None):
     ]
 
 
-@app.get("/availability")
-def availability(day: date, treatment_id: int):
+def find_slots(day: date, treatment_id: int) -> dict:
     with psycopg.connect(DATABASE_URL) as conn:
         treatment = conn.execute(
             "SELECT duration_minutes FROM treatments WHERE id = %s",
@@ -205,6 +209,16 @@ def availability(day: date, treatment_id: int):
         bookings.append((b_start, b_start + timedelta(minutes=r[1])))
     slots = available_slots(day, treatment[0], bookings)
     return {"day": day, "treatment_id": treatment_id, "slots": slots}
+
+
+@app.get("/availability")
+def availability(day: date, treatment_id: int):
+    return find_slots(day, treatment_id)
+
+
+@app.post("/availability")
+def availability_post(request: AvailabilityRequest):
+    return find_slots(request.day, request.treatment_id)
 
 
 @app.delete("/bookings/{booking_id}")
