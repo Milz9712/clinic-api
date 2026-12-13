@@ -45,7 +45,7 @@ def opening_hours(day: date) -> tuple[time, time]:
     return time(17, 30), time (22, 30)
 
 
-def available_slots(day: date, duration_minutes: int, bookings: list[tuple[datetime, datetime]] -> list[datetime]:
+def available_slots(day: date, duration_minutes: int, bookings: list[tuple[datetime, datetime]]) -> list[datetime]:
     open_t, close_t = opening_hours(day)
     start = datetime.combine(day, open_t)
     close = datetime.combine(day, close_t)
